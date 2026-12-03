@@ -1122,18 +1122,10 @@ pub const PREVIEW_FLAGS: &[FeatureFlag] = &[FeatureFlag::LrcActivitySignal];
 /// NOTE: if you are promoting a feature from Preview to launch, you'll likely
 /// want to enable the feature by default in app/Cargo.toml, rather than add it to RELEASE_FLAGS.
 pub const RELEASE_FLAGS: &[FeatureFlag] = &[
-    FeatureFlag::CreditEquivalentBillingUsage,
-    FeatureFlag::Autoupdate,
-    FeatureFlag::Changelog,
-    FeatureFlag::CrashReporting,
-    FeatureFlag::PeriodicHandoffCheckpoints,
-    FeatureFlag::FactorySkillReferences,
-    FeatureFlag::VideoRecording,
-    FeatureFlag::WindowsVideoRecording,
+    // Vulkan: release builds only enable local-terminal flags. Autoupdate, changelog, crash
+    // reporting, billing/credits, video recording and the SSH remote-server download all talk to
+    // Warp's servers, so they are intentionally not enabled here.
     FeatureFlag::ImeMarkedText,
-    // Remote server binary is not yet supported on Windows.
-    #[cfg(not(windows))]
-    FeatureFlag::SshRemoteServer,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     FeatureFlag::DragTabsToWindows,
 ];

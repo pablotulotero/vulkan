@@ -192,7 +192,7 @@ pub const STATUS: StaticCommand = StaticCommand {
 
 pub const LOGOUT: StaticCommand = StaticCommand {
     name: "/logout",
-    description: "Log out of Warp",
+    description: "Log out of Vulkan",
     kind: SlashCommandKind::Logout,
     supported_surfaces: SlashCommandSurfaces::TuiOnly,
     availability: Availability::ALWAYS,

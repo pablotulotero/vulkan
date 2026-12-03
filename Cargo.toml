@@ -493,6 +493,14 @@ lto = "thin"
 # Windows enforces that any path is a maximum of 255 characters and
 # the length of this profile is sufficiently long that it can cause
 # compiler errors. We use a shorthand to get around these issues.
+# Vulkan: small, stripped, optimised build. Build with:
+#   cargo build -p warp --profile vulkan --bin vulkan --features release_bundle,gui
+[profile.vulkan]
+inherits = "release-lto"
+debug = false
+strip = true
+split-debuginfo = "off"
+
 [profile.rlto]
 inherits = "release-lto"
 
