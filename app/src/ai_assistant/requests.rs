@@ -14,11 +14,9 @@ use crate::ai::{RequestLimitInfo, RequestUsageInfo};
 use crate::ai_assistant::utils::{AssistantTranscriptPart, TranscriptPartSubType};
 use crate::auth::AuthStateProvider;
 use crate::send_telemetry_from_ctx;
-use crate::server::ids::ServerId;
 use crate::server::server_api::ServerApi;
 use crate::server::server_api::ai::AIClient;
 use crate::server::telemetry::{TelemetryEvent, WarpAIRequestResult};
-use crate::workspaces::user_workspaces::UserWorkspaces;
 
 /// The key for the corresponding entry in UserDefaults.
 /// Not wiring through Settings for now since this data is only needed by the panel view.
@@ -170,7 +168,6 @@ impl Requests {
     pub fn issue_request(
         &mut self,
         request: String,
-        team_uid: Option<ServerId>,
         ctx: &mut ModelContext<Self>,
     ) {
         let server_api = self.server_api.clone();
@@ -195,6 +192,7 @@ impl Requests {
             },
             move |model, (start_time, response), ctx| {
                 let succeeded = response.is_ok();
+                let failure = response.as_ref().err().map(ToString::to_string);
                 let end_time = Utc::now();
                 let mut current_request_status = RequestStatus::NotInFlight;
                 std::mem::swap(&mut model.request_status, &mut current_request_status);
@@ -242,61 +240,11 @@ impl Requests {
                                 ctx
                             );
                         }
-                        Ok(GenerateDialogueResult::Failure { request_limit_info }) if request_limit_info.limit <= request_limit_info.num_requests_used_since_refresh => {
-                            cache_request_limit_info(request_limit_info, ctx);
-                            model.request_limit_info = request_limit_info;
-                            let next_time = if let Some(next_refresh_time) = model.serialized_time_until_refresh() {
-                                format!("after {next_refresh_time}")
-                            } else {
-                                String::from("later")
+                        Ok(GenerateDialogueResult::Failure { .. }) | Err(_) => {
+                            let response = match failure {
+                                Some(error) => error,
+                                None => "We're experiencing technical difficulties right now. Please try again later.".to_owned(),
                             };
-
-                            let auth_state = AuthStateProvider::as_ref(ctx).get();
-                            let response = if let Some(team) = team_uid.and_then(|team_uid| {
-                                UserWorkspaces::as_ref(ctx)
-                                    .team_from_uid_across_all_workspaces(team_uid)
-                            }) {
-                                let current_user_email = auth_state.user_email().unwrap_or_default();
-                                let has_admin_permissions = team.has_admin_permissions(&current_user_email);
-                                if team.billing_metadata.can_upgrade_to_higher_tier_plan() {
-                                    if has_admin_permissions {
-                                        let upgrade_url = UserWorkspaces::upgrade_link_for_team(team.uid);
-                                        format!("It seems you're out of credits. Please try again {next_time}.\n\n[Upgrade]({upgrade_url}) for more credits.")
-                                    } else {
-                                        format!("It seems you're out of credits. Please try again {next_time}.\n\nContact a team admin to upgrade for more credits.")
-                                    }
-                                } else {
-                                    format!("It seems you're out of credits. Please try again {next_time}.")
-                                }
-                            } else {
-                                let user_id = auth_state.user_id().unwrap_or_default();
-                                let upgrade_url = UserWorkspaces::upgrade_link(user_id);
-                                format!("It seems you're out of credits. Please try again {next_time}.\n\n[Upgrade]({upgrade_url}) for more credits.")
-                            };
-                            let response_in_markdown = markdown_segments_from_text(
-                                transcript_part_index,
-                                TranscriptPartSubType::Answer,
-                                &response,
-                            );
-                            model.current_transcript.push(TranscriptPart {
-                                user: request,
-                                assistant: AssistantTranscriptPart {
-                                    is_error: true,
-                                    copy_all_tooltip_and_button_mouse_handles: None,
-                                    formatted_message: FormattedTranscriptMessage {
-                                        markdown: response_in_markdown,
-                                        raw: response,
-                                    },
-                                },
-                            });
-
-                            send_telemetry_from_ctx!(
-                                TelemetryEvent::WarpAIRequestIssued { result: WarpAIRequestResult::OutOfRequests},
-                                ctx
-                            );
-                        }
-                        _ => {
-                            let response = "We're experiencing technical difficulties right now. Please try again later.".to_owned();
                             let response_in_markdown = markdown_segments_from_text(
                                 transcript_part_index,
                                 TranscriptPartSubType::Answer,

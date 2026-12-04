@@ -1335,7 +1335,7 @@ pub fn init(app: &mut AppContext) {
             WorkspaceAction::ToggleAIAssistant,
         )
         .with_enabled(|| !FeatureFlag::AgentMode.is_enabled())
-        .with_context_predicate(id!("Workspace") & id!(flags::IS_ANY_AI_ENABLED))
+        .with_context_predicate(id!("Workspace"))
         .with_group(bindings::BindingGroup::WarpAi.as_str())
         // We use the same custom action as AM so that we don't have
         // two mac menu items for AM vs Warp AI since they are mutually exclusive.

@@ -229,7 +229,7 @@ impl CommandSearchView {
             // Add data sources in lowest->highest priority order.  If results from two
             // data sources produce the same ranking score, the data source added first
             // will show up higher in the list (i.e.: further away from the input).
-            if AISettings::as_ref(ctx).is_any_ai_enabled(ctx) {
+            if crate::vulkan_ai::is_configured() {
                 mixer.add_sync_source(
                     WarpAIDataSource::new(self.ai_client.clone(), None),
                     HashSet::from([QueryFilter::NaturalLanguage]),
@@ -238,7 +238,7 @@ impl CommandSearchView {
                     WarpAIDataSource::new(self.ai_client.clone(), ai_execution_context),
                     HashSet::from([QueryFilter::NaturalLanguage]),
                     AddAsyncSourceOptions {
-                        debounce_interval: Some(Duration::from_millis(50)),
+                        debounce_interval: Some(Duration::from_millis(600)),
                         run_in_zero_state: false,
                         run_when_unfiltered: false,
                     },

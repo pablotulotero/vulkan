@@ -22,18 +22,17 @@ use warpui::ui_components::button::ButtonVariant;
 use warpui::ui_components::components::{Coords, UiComponent, UiComponentStyles};
 use warpui::{
     AppContext, Entity, FocusContext, ModelHandle, SingletonEntity, TypedActionView, View,
-    ViewContext, ViewHandle, WeakViewHandle,
+    ViewContext, ViewHandle,
 };
 
 use super::execution_context::execution_context_for_session;
 use super::requests::{Event as RequestsEvent, RequestStatus, Requests};
 use super::transcript::{Transcript, TranscriptEvent};
-use super::utils::{TranscriptPart, render_prepared_response_button, render_request_limit_info};
+use super::utils::{TranscriptPart, render_prepared_response_button};
 use super::{
     AI_ASSISTANT_FEATURE_NAME, AI_ASSISTANT_LOGO_COLOR, AI_ASSISTANT_SVG_PATH,
     ASK_AI_ASSISTANT_TEXT, AskAIType, PROMPT_CHARACTER_LIMIT,
 };
-use crate::ai::AIRequestUsageModel;
 use crate::appearance::Appearance;
 use crate::editor::{
     EditorOptions, EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, TextOptions,
@@ -48,7 +47,6 @@ use crate::ui_components::blended_colors;
 use crate::ui_components::buttons::icon_button;
 use crate::util::bindings::{CustomAction, cmd_or_ctrl_shift};
 use crate::workspace::{ActiveSession, TAB_BAR_HEIGHT};
-use crate::workspaces::user_workspaces::UserWorkspaces;
 
 const INFO_ICON_SVG_PATH: &str = "bundled/svg/info.svg";
 pub const HEXAGON_ALERT_SVG_PATH: &str = "bundled/svg/alert-hexagon.svg";
@@ -117,7 +115,6 @@ enum InputSuggestionsMode {
 /// TODO: we should eventually refactor this and other panels into a more
 /// general Panel view.
 pub struct AIAssistantPanelView {
-    view_handle: WeakViewHandle<Self>,
     editor: ViewHandle<EditorView>,
     transcript_view: ViewHandle<Transcript>,
     input_suggestions_view: ViewHandle<InputSuggestions>,
@@ -239,7 +236,6 @@ impl AIAssistantPanelView {
         };
 
         let mut panel = Self {
-            view_handle: ctx.handle(),
             editor,
             transcript_view,
             input_suggestions_view,
@@ -615,11 +611,8 @@ impl AIAssistantPanelView {
     }
 
     fn issue_request(&mut self, request: String, ctx: &mut ViewContext<Self>) {
-        let team_uid = UserWorkspaces::as_ref(ctx)
-            .team_for_view(ctx)
-            .map(|team| team.uid);
         self.requests_model.update(ctx, |requests_model, ctx| {
-            requests_model.issue_request(request, team_uid, ctx);
+            requests_model.issue_request(request, ctx);
         });
         self.transcript_view.update(ctx, |transcript_view, ctx| {
             transcript_view.clear_selected_block(ctx);
@@ -888,7 +881,7 @@ impl AIAssistantPanelView {
         .finish()
     }
 
-    fn render_zero_state(&self, appearance: &Appearance, app: &AppContext) -> Box<dyn Element> {
+    fn render_zero_state(&self, appearance: &Appearance) -> Box<dyn Element> {
         let theme = appearance.theme();
 
         // TODO: fill should be Copy. it's cheap (a few ColorU's at most).
@@ -913,9 +906,7 @@ impl AIAssistantPanelView {
                 .finish(),
             );
 
-        let user_workspaces = UserWorkspaces::as_ref(app);
-        let scope = user_workspaces.team_context(&self.view_handle, app);
-        if AIRequestUsageModel::as_ref(app).has_any_ai_remaining(&scope, app) {
+        {
             column.add_children([
                 Container::new(render_prepared_response_button(
                     appearance,
@@ -987,22 +978,6 @@ impl AIAssistantPanelView {
             .with_margin_top(25.)
             .finish(),
         );
-
-        let is_custom_llm_enabled = user_workspaces.is_custom_llm_enabled_for_team(
-            user_workspaces.team_for_view_handle(&self.view_handle, app),
-        );
-
-        if !is_custom_llm_enabled {
-            column.add_child(
-                Container::new(render_request_limit_info(
-                    &self.requests_model,
-                    app,
-                    appearance,
-                ))
-                .with_margin_top(18.)
-                .finish(),
-            );
-        }
 
         Container::new(column.finish())
             .with_margin_left(12.)
@@ -1096,7 +1071,7 @@ impl View for AIAssistantPanelView {
 
         let should_render_zero_state = self.should_render_zero_state(app);
         let body = if should_render_zero_state {
-            Align::new(self.render_zero_state(appearance, app)).finish()
+            Align::new(self.render_zero_state(appearance)).finish()
         } else {
             Align::new(ChildView::new(&self.transcript_view).finish())
                 .top_center()

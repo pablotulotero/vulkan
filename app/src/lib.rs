@@ -119,6 +119,7 @@ mod workspaces;
 // functions will allow us to keep types internal to this crate and expose a
 // simpler API for integration tests to consume.
 pub mod ai_assistant;
+pub mod vulkan_ai;
 pub mod appearance;
 pub mod channel;
 pub mod editor;
@@ -1593,6 +1594,8 @@ pub(crate) fn initialize_app(
             }
         }
     }
+
+    vulkan_ai::load(ctx);
 
     // One-time migration: give Preview its own config directory by
     // symlinking contents from the shared ~/.warp location. Must run

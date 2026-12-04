@@ -10,7 +10,6 @@ use warpui::elements::{ConstrainedBox, Container, Text};
 use warpui::{AppContext, Element, SingletonEntity};
 
 use super::workflows::{WorkflowIdentity, WorkflowSearchItem};
-use crate::ai::AIRequestUsageModel;
 use crate::ai_assistant::execution_context::WarpAiExecutionContext;
 use crate::ai_assistant::{AI_ASSISTANT_LOGO_COLOR, GenerateCommandsFromNaturalLanguageError};
 use crate::appearance::Appearance;
@@ -225,19 +224,14 @@ impl AsyncDataSource for WarpAIDataSource {
         })
     }
 
-    fn on_query_finished(&self, app: &mut AppContext) {
-        AIRequestUsageModel::handle(app).update(app, |request_usage_model, ctx| {
-            request_usage_model.refresh_request_usage_async(ctx);
-        });
-    }
 }
 
 impl DataSourceRunError for GenerateCommandsFromNaturalLanguageError {
     fn user_facing_error(&self) -> String {
         match self {
             Self::BadPrompt => "No results found. Please try again with a more specific query.",
-            Self::AiProviderError => "Something went wrong. Please try again.",
-            Self::RateLimited => "Looks like you're out of AI credits. Please try again later.",
+            Self::AiProviderError => "The AI request failed. Check the access key in Settings > AI.",
+            Self::RateLimited => "The AI endpoint is rate limiting requests. Please try again in a moment.",
             Self::Other => "Something went wrong. Please try again.",
         }
         .to_string()
