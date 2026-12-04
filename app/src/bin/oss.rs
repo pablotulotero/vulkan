@@ -6,8 +6,24 @@ use anyhow::Result;
 use warp_core::AppId;
 use warp_core::channel::{Channel, ChannelConfig, ChannelState, OzConfig, WarpServerConfig};
 
+/// By default glibc keeps up to eight malloc arenas per core. With this app's many worker threads
+/// that costs tens of MB of resident memory without a measurable throughput benefit.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn limit_malloc_arenas() {
+    if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
+        // SAFETY: `mallopt` only changes allocator tunables, and this runs before any thread is
+        // spawned.
+        unsafe { libc::mallopt(libc::M_ARENA_MAX, 2) };
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn limit_malloc_arenas() {}
+
 // Simple wrapper around warp::run() for Vulkan builds.
 fn main() -> Result<()> {
+    limit_malloc_arenas();
+
     let mut state = ChannelState::new(
         Channel::Oss,
         ChannelConfig {
