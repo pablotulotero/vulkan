@@ -65,7 +65,7 @@ impl AiPageView {
                 Some("AI"),
                 false,
             ),
-            api_key_editor: single_line_editor(true, "sk-do-...", &stored.api_key, ctx),
+            api_key_editor: single_line_editor(true, "API key", &stored.api_key, ctx),
             model_editor: single_line_editor(false, DEFAULT_MODEL, &stored.model, ctx),
             base_url_editor: single_line_editor(false, DEFAULT_BASE_URL, &stored.base_url, ctx),
             status: None,
@@ -80,7 +80,7 @@ impl AiPageView {
         };
         self.status = Some(match vulkan_ai::save(config, ctx) {
             Ok(()) if vulkan_ai::is_configured() => ("Saved.".to_owned(), false),
-            Ok(()) => ("Access key removed.".to_owned(), false),
+            Ok(()) => ("API key removed.".to_owned(), false),
             Err(error) => (format!("Could not save to the system keyring: {error}"), true),
         });
         ctx.notify();
@@ -209,7 +209,7 @@ impl SettingsWidget for AiPageWidget {
                 ui_builder
                     .span(
                         "Connects the chat panel and natural-language command search to an \
-                         OpenAI-compatible endpoint. The access key is kept in the system keyring."
+                         OpenAI-compatible endpoint. The API key is kept in the system keyring."
                             .to_owned(),
                     )
                     .with_soft_wrap()
@@ -218,8 +218,8 @@ impl SettingsWidget for AiPageWidget {
             )
             .with_child(
                 Container::new(labeled_input(
-                    "Access key",
-                    "A DigitalOcean model access key (sk-do-...).",
+                    "API key",
+                    "The API key of your DigitalOcean inference endpoint, sent as a Bearer token.",
                     &view.api_key_editor,
                     appearance,
                 ))

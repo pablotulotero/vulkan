@@ -1,7 +1,7 @@
 //! Direct access to an OpenAI-compatible chat-completions endpoint (DigitalOcean Serverless
 //! Inference by default) that backs the chat panel and natural-language command search.
 //!
-//! The configuration, including the access key, lives in the OS keyring as a single JSON value.
+//! The configuration, including the API key, lives in the OS keyring as a single JSON value.
 //! `VULKAN_AI_API_KEY`, `VULKAN_AI_MODEL` and `VULKAN_AI_BASE_URL` override it.
 
 use std::sync::{LazyLock, RwLock};
@@ -126,9 +126,9 @@ fn set_in_memory(config: VulkanAiConfig) {
 
 #[derive(Debug, thiserror::Error)]
 pub enum VulkanAiError {
-    #[error("No AI access key is configured. Add one in Settings > AI.")]
+    #[error("No AI API key is configured. Add one in Settings > AI.")]
     NotConfigured,
-    #[error("The AI endpoint rejected the access key. Check it in Settings > AI.")]
+    #[error("The AI endpoint rejected the API key. Check it in Settings > AI.")]
     Unauthorized,
     #[error("The AI endpoint is rate limiting requests. Try again in a moment.")]
     RateLimited,
