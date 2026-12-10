@@ -21670,6 +21670,12 @@ impl Workspace {
             target.add_child(pill);
         }
 
+        target.add_child(
+            Container::new(self.render_aws_sso_button(appearance))
+                .with_margin_left(TAB_BAR_PADDING_LEFT)
+                .finish(),
+        );
+
         if FeatureFlag::AvatarInTabBar.is_enabled() {
             target.add_child(
                 Container::new(self.render_avatar_button(appearance, ctx))
@@ -22034,6 +22040,23 @@ impl Workspace {
         .finish();
 
         SavePosition::new(Align::new(button).finish(), USER_AVATAR_BUTTON_POSITION_ID).finish()
+    }
+
+    fn render_aws_sso_button(&self, appearance: &Appearance) -> Box<dyn Element> {
+        Align::new(
+            self.render_tab_bar_icon_button(
+                appearance,
+                icons::Icon::Cloud,
+                &self.mouse_states.aws_sso_icon,
+                WorkspaceAction::AwsSsoLogin,
+                "AWS SSO login".to_string(),
+                None,
+                false,
+                false,
+            )
+            .finish(),
+        )
+        .finish()
     }
 
     fn render_settings_button(&self, appearance: &Appearance) -> Box<dyn Element> {
@@ -25236,6 +25259,15 @@ impl TypedActionView for Workspace {
                         view.show_setup_guide_from_link(ctx);
                     });
                     ctx.notify();
+                }
+            }
+            AwsSsoLogin => {
+                self.add_terminal_tab(true, ctx);
+                if let Some(terminal) = self.active_session_view(ctx) {
+                    let command = crate::aws_sso::login_command();
+                    terminal.update(ctx, |terminal, ctx| {
+                        terminal.execute_command_or_set_pending(&command, ctx);
+                    });
                 }
             }
             ToggleAIAssistant => {

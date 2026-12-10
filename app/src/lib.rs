@@ -120,6 +120,7 @@ mod workspaces;
 // simpler API for integration tests to consume.
 pub mod ai_assistant;
 pub mod vulkan_ai;
+pub mod aws_sso;
 pub mod appearance;
 pub mod channel;
 pub mod editor;

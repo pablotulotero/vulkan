@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Installs the Vulkan binary, desktop entry and icon under ~/.local (no sudo).
+# Usage: script/install-local [path/to/vulkan-binary]
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+binary="${1:-$root/target/vulkan/vulkan}"
+prefix="${PREFIX:-$HOME/.local}"
+channel="$root/app/channels/oss"
+app_id="dev.vulkan.Vulkan"
+
+if [[ ! -x "$binary" ]]; then
+    echo "Binary not found: $binary" >&2
+    echo "Build it with: cargo build -p warp --profile vulkan --bin vulkan --features release_bundle,gui" >&2
+    exit 1
+fi
+
+install -Dm755 "$binary" "$prefix/bin/vulkan"
+install -Dm644 "$channel/$app_id.desktop" "$prefix/share/applications/$app_id.desktop"
+install -Dm644 "$channel/icon/no-padding/512x512.png" \
+    "$prefix/share/icons/hicolor/512x512/apps/$app_id.png"
+
+# The desktop entry's Exec is a bare `vulkan`, which a launcher may not find
+# if ~/.local/bin is not on its PATH, so point it at the installed binary.
+sed -i "s|^Exec=vulkan |Exec=$prefix/bin/vulkan |" "$prefix/share/applications/$app_id.desktop"
+
+command -v update-desktop-database >/dev/null && update-desktop-database "$prefix/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$prefix/share/icons/hicolor" || true
+
+echo "Installed to $prefix/bin/vulkan"

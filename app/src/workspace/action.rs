@@ -335,6 +335,7 @@ pub enum WorkspaceAction {
     ToggleResourceCenter,
     ToggleUserMenu,
     ToggleAIAssistant,
+    AwsSsoLogin,
     ClickedAIAssistantIcon,
     ToggleKeybindingsPage,
     ShowCommandSearch(CommandSearchOptions),
@@ -1059,6 +1060,7 @@ impl WorkspaceAction {
             | ToggleUserMenu
             | ClickedAIAssistantIcon
             | ToggleAIAssistant
+            | AwsSsoLogin
             | OpenCloudAgentSetupGuide
             | OpenPromptSuggestionsUnavailableModal
             | ToggleKeybindingsPage
