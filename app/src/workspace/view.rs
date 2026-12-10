@@ -4982,19 +4982,7 @@ impl Workspace {
             ctx.notify();
         });
 
-        // The panel is already open and no models are open, so just refocus the panel.
-        // If there is a modal open, it would sit above the Warp AI panel and we would end up
-        // focusing the Warp AI panel _behind_ the floating modal. Instead, we opt for the normal
-        // toggle behavior which will close the current modal view and then toggle Warp AI.
-        if self.current_workspace_state.is_ai_assistant_panel_open
-            && !self.ai_assistant_panel.is_self_or_child_focused(ctx)
-            && !self.current_workspace_state.is_any_modal_open(ctx)
-        {
-            ctx.focus(&self.ai_assistant_panel);
-            return;
-        }
-
-        // Otherwise, open / close the panel accordingly.
+        // Open or close the panel.
         self.current_workspace_state.is_ai_assistant_panel_open =
             !self.current_workspace_state.is_ai_assistant_panel_open;
 
@@ -21651,7 +21639,6 @@ impl Workspace {
         if is_online
             && !FeatureFlag::AgentMode.is_enabled()
             && !is_web_anonymous_user
-            && !self.current_workspace_state.is_ai_assistant_panel_open
         {
             target.add_child(
                 Container::new(
@@ -22128,7 +22115,7 @@ impl Workspace {
                 action,
                 label,
                 self.cached_keybindings[ASK_AI_ASSISTANT_KEYBINDING_NAME].clone(),
-                false,
+                self.current_workspace_state.is_ai_assistant_panel_open,
                 false,
             )
             .finish(),

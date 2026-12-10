@@ -81,7 +81,6 @@ const ASK_AI_BLOCK_INPUT_LIMIT: usize = 100;
 
 #[derive(Default)]
 struct MouseStateHandles {
-    close_panel_state: MouseStateHandle,
     reset_context_button: MouseStateHandle,
     copy_transcript_button: MouseStateHandle,
 
@@ -740,23 +739,6 @@ impl AIAssistantPanelView {
                     .finish(),
             );
         }
-
-        // Add the close button
-        header.add_child(
-            Container::new(
-                icon_button(
-                    appearance,
-                    crate::ui_components::icons::Icon::X,
-                    false,
-                    self.mouse_state_handles.close_panel_state.clone(),
-                )
-                .build()
-                .on_click(|ctx, _, _| ctx.dispatch_typed_action(AIAssistantAction::ClosePanel))
-                .with_cursor(Cursor::PointingHand)
-                .finish(),
-            )
-            .finish(),
-        );
 
         header.finish()
     }
