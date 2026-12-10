@@ -453,6 +453,11 @@ impl BlocklistAIInputModel {
         decision_source: Option<InputTypeAutoDetectionSource>,
         ctx: &mut ModelContext<Self>,
     ) -> bool {
+        // Vulkan only has terminal input: no shortcut, autodetection or action may switch to AI.
+        if new_config.input_type.is_ai() {
+            return false;
+        }
+
         // Locking the input to AI is only allowed when the view's policy permits it (e.g. the
         // GUI only allows it inside an agent view or an open CLI agent rich input session).
         if new_config.input_type.is_ai()
