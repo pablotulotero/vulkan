@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Builds the Vulkan binary (and optionally the .deb) without starving the desktop:
+# few cores, lowest CPU/IO priority and a hard memory cap. If the build needs more
+# memory than the cap, only the build dies; nothing else on the machine is touched.
+#
+# Usage: script/build-light [--deb]
+# Env:   MEM_MAX (default 5G)  SWAP_MAX (default 2G)  CPUS (default 4)  JOBS (default 2)
+#        MIN_AVAIL_MIB (default 5120): refuse to start with less memory available
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mem_max="${MEM_MAX:-5G}"
+min_avail_mib="${MIN_AVAIL_MIB:-5120}"
+swap_max="${SWAP_MAX:-2G}"
+cpus="${CPUS:-4}"
+jobs="${JOBS:-2}"
+
+avail_kb="$(awk '/MemAvailable/ {print $2}' /proc/meminfo)"
+if (( avail_kb / 1024 < min_avail_mib )); then
+    echo "Only $((avail_kb / 1024)) MiB available; need $min_avail_mib MiB. Close something or lower MIN_AVAIL_MIB." >&2
+    exit 1
+fi
+
+cd "$root"
+CARGO_BUILD_JOBS="$jobs" systemd-run --user --scope --quiet \
+    -p CPUQuota="$((cpus * 100))%" -p CPUWeight=10 -p IOWeight=10 \
+    -p MemoryMax="$mem_max" -p MemorySwapMax="$swap_max" \
+    nice -n 19 ionice -c 3 \
+    cargo build -p warp --profile vulkan --bin vulkan --features release_bundle,gui
+
+if [[ "${1:-}" == "--deb" ]]; then
+    "$root/script/linux/build-deb" "$root/target/vulkan/vulkan"
+fi

@@ -1,0 +1,45 @@
+name: Vulkan .deb
+
+# Builds the Vulkan binary and packages it as a .deb on a GitHub-hosted runner
+# (the `warp` crate needs more RAM than a typical desktop has to spare).
+# Trigger it by pushing a tag such as `vulkan-v0.1.0`.
+on:
+  push:
+    tags:
+      - 'vulkan-v*'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+      - name: Install build dependencies
+        env:
+          WARP_SKIP_SUDO_PROMPT: '1'
+        run: ./script/linux/install_build_deps
+
+      - name: Build
+        run: |
+          . "$HOME/.cargo/env" 2>/dev/null || true
+          cargo build -p warp --profile vulkan --bin vulkan --features release_bundle,gui
+
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME#vulkan-v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then version="0.1.0+${GITHUB_RUN_NUMBER}"; fi
+          VERSION="$version" ./script/linux/build-deb target/vulkan/vulkan
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vulkan-deb
+          path: target/vulkan/bundle/*.deb
+          if-no-files-found: error

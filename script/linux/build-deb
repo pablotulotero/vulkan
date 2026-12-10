@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Builds a .deb for Vulkan from an already compiled binary. It does not compile
+# anything: build the binary first (see script/install-local for the command).
+#
+# Usage: script/linux/build-deb [path/to/vulkan-binary]
+# Env:   VERSION  package version (default 0.1.0)
+#        OUT_DIR  where the .deb is written (default target/vulkan/bundle)
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+binary="${1:-$root/target/vulkan/vulkan}"
+version="${VERSION:-0.1.0}"
+out_dir="${OUT_DIR:-$root/target/vulkan/bundle}"
+channel="$root/app/channels/oss"
+app_id="dev.vulkan.Vulkan"
+
+case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    aarch64) arch=arm64 ;;
+    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+if [[ ! -x "$binary" ]]; then
+    echo "Binary not found: $binary" >&2
+    exit 1
+fi
+
+pkg="vulkan_${version}_${arch}"
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+pkgdir="$stage/$pkg"
+
+install -Dm755 "$binary" "$pkgdir/usr/bin/vulkan"
+install -Dm644 "$channel/$app_id.desktop" "$pkgdir/usr/share/applications/$app_id.desktop"
+install -Dm644 "$channel/icon/no-padding/512x512.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/$app_id.png"
+
+installed_size="$(du -sk "$pkgdir" | cut -f1)"
+mkdir -p "$pkgdir/DEBIAN"
+cat > "$pkgdir/DEBIAN/control" <<EOF
+Package: vulkan
+Version: $version
+Section: utils
+Priority: optional
+Architecture: $arch
+Installed-Size: $installed_size
+Depends: fontconfig, libegl1, libwayland-client0, libwayland-egl1, libx11-6, libxcb1, libxcursor1, libxi6, libxkbcommon-x11-0, zlib1g
+Recommends: libgl1-mesa-dri, libvulkan1, adwaita-icon-theme
+Maintainer: Vulkan maintainers <noreply@localhost>
+Description: Vulkan, a lightweight GPU terminal
+ Fork of the Warp terminal without account, cloud or collaboration features.
+EOF
+
+mkdir -p "$out_dir"
+fakeroot dpkg-deb -Zxz -b "$pkgdir" "$out_dir/$pkg.deb"
+echo "Built $out_dir/$pkg.deb"

@@ -496,10 +496,19 @@ lto = "thin"
 # Vulkan: small, stripped, optimised build. Build with:
 #   cargo build -p warp --profile vulkan --bin vulkan --features release_bundle,gui
 [profile.vulkan]
-inherits = "release-lto"
+inherits = "release"
+# No cross-crate LTO: with a 1.2M-line `warp` crate it needs >13 GB of RAM for
+# a gain a terminal does not notice.
+lto = false
 debug = false
 strip = true
 split-debuginfo = "off"
+
+# The `warp` crate dominates rustc's peak memory; optimising it at level 3 needs
+# >10 GB. Level 1 keeps it near the cost of a debug build. Dependencies and the
+# hot terminal crates stay at the release default / 3.
+[profile.vulkan.package.warp]
+opt-level = 1
 
 [profile.rlto]
 inherits = "release-lto"
