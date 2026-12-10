@@ -265,7 +265,7 @@ impl LeftPanelView {
             ),
             (ToolPanelView::ConversationListView, ToolPanelAvailability::RequiresAi) => (
                 "Turn on AI to access Agent conversations",
-                "Enable Warp AI to access your conversation history.",
+                "Enable Vulkan AI to access your conversation history.",
             ),
             (
                 ToolPanelView::ProjectExplorer

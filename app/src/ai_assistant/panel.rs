@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::Local;
-use pathfinder_geometry::vector::{Vector2F, vec2f};
+use pathfinder_geometry::vector::Vector2F;
 use warp_editor::editor::NavigationKey;
 use warp_errors::report_error;
 use warpui::r#async::Timer;
@@ -10,8 +10,7 @@ use warpui::clipboard::ClipboardContent;
 use warpui::elements::{
     Align, Border, ChildAnchor, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment,
     DispatchEventResult, DragBarSide, Element, Empty, EventHandler, Fill, Flex, HyperlinkUrl, Icon,
-    MainAxisAlignment, MainAxisSize, MouseStateHandle, OffsetPositioning, ParentAnchor,
-    ParentElement, PositionedElementAnchor, PositionedElementOffsetBounds, Radius, Resizable,
+    MainAxisAlignment, MainAxisSize, MouseStateHandle, OffsetPositioning, ParentElement, PositionedElementAnchor, PositionedElementOffsetBounds, Radius, Resizable,
     ResizableStateHandle, SavePosition, Shrinkable, Stack, Text, resizable_state_handle,
 };
 use warpui::fonts::Properties;
@@ -68,7 +67,7 @@ const BODY_FONT_SIZE: f32 = 13.;
 const TITLE_FONT_SIZE: f32 = 16.;
 const ZERO_STATE_HELP_TEXT_FONT_SIZE: f32 = 12.;
 
-const ZERO_STATE_HELP_TEXT: &str = "Shift + ctrl + space a block or text selection to ask Warp AI.";
+const ZERO_STATE_HELP_TEXT: &str = "Shift + ctrl + space a block or text selection to ask Vulkan AI.";
 const SCRIPT_ZERO_STATE_PROMPT: &str = "Write a script to connect to an AWS EC2 instance.";
 const GIT_ZERO_STATE_PROMPT: &str = "How do I undo the most recent commits in git?";
 const FILES_ZERO_STATE_PROMPT: &str = "How do I find all files containing specific text?";
@@ -144,28 +143,28 @@ pub fn init(app: &mut AppContext) {
     app.register_fixed_bindings([FixedBinding::custom(
         CustomAction::CloseCurrentSession,
         AIAssistantAction::ClosePanel,
-        "Close Warp AI",
+        "Close Vulkan AI",
         id!("AIAssistantPanel"),
     )]);
 
     app.register_editable_bindings([
         EditableBinding::new(
             "ai_assistant_panel:focus_terminal_input",
-            "Focus Terminal Input From Warp AI",
+            "Focus Terminal Input From Vulkan AI",
             AIAssistantAction::FocusTerminalInput,
         )
         .with_context_predicate(id!("AIAssistantPanel"))
         .with_key_binding(cmd_or_ctrl_shift("l")),
         EditableBinding::new(
             "ai_assistant_panel:reset_context",
-            "Restart Warp AI",
+            "Restart Vulkan AI",
             AIAssistantAction::ResetContext,
         )
         .with_context_predicate(id!("AIAssistantPanel"))
         .with_key_binding("ctrl-l"),
         EditableBinding::new(
             "ai_assistant_panel:reset_context",
-            "Restart Warp AI",
+            "Restart Vulkan AI",
             AIAssistantAction::ResetContext,
         )
         .with_context_predicate(id!("AIAssistantPanel"))
@@ -653,14 +652,14 @@ impl AIAssistantPanelView {
         let time_now = Local::now();
 
         result.push_str(&format!(
-            "## Warp AI Transcript ({})\n\n",
+            "## Vulkan AI Transcript ({})\n\n",
             time_now.format("%x %l:%M %p")
         ));
 
         for part in transcript {
             result.push_str(&format!("Prompt: {}\n\n", part.raw_user_prompt().trim()));
             result.push_str(&format!(
-                "Warp AI: {}\n\n",
+                "Vulkan AI: {}\n\n",
                 part.raw_assistant_answer().trim()
             ));
         }
@@ -692,6 +691,7 @@ impl AIAssistantPanelView {
 impl AIAssistantPanelView {
     fn render_title_bar(&self, appearance: &Appearance, app: &AppContext) -> Box<dyn Element> {
         let mut header = Flex::row()
+            .with_main_axis_size(MainAxisSize::Max)
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_child(
                 Container::new(
@@ -1068,6 +1068,18 @@ impl View for AIAssistantPanelView {
     fn render(&self, app: &AppContext) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
         let mut panel = Flex::column().with_main_axis_size(MainAxisSize::Max);
+        panel.add_child(
+            ConstrainedBox::new(
+                Container::new(self.render_title_bar(appearance, app))
+                    .with_padding_top(HEADER_VERTICAL_PADDING)
+                    .with_padding_bottom(HEADER_VERTICAL_PADDING)
+                    .with_padding_left(PANEL_HORIZONTAL_PADDING)
+                    .with_padding_right(PANEL_HORIZONTAL_PADDING)
+                    .finish(),
+            )
+            .with_height(HEADER_HEIGHT)
+            .finish(),
+        );
 
         let should_render_zero_state = self.should_render_zero_state(app);
         let body = if should_render_zero_state {
@@ -1101,25 +1113,6 @@ impl View for AIAssistantPanelView {
         }
 
         let mut stack = Stack::new().with_child(panel.finish());
-
-        stack.add_positioned_overlay_child(
-            ConstrainedBox::new(
-                Container::new(self.render_title_bar(appearance, app))
-                    .with_padding_top(HEADER_VERTICAL_PADDING)
-                    .with_padding_bottom(HEADER_VERTICAL_PADDING)
-                    .with_padding_left(PANEL_HORIZONTAL_PADDING)
-                    .with_padding_right(PANEL_HORIZONTAL_PADDING)
-                    .finish(),
-            )
-            .with_height(HEADER_HEIGHT)
-            .finish(),
-            OffsetPositioning::offset_from_parent(
-                vec2f(0., HEADER_HEIGHT),
-                warpui::elements::ParentOffsetBounds::Unbounded,
-                ParentAnchor::TopLeft,
-                ChildAnchor::BottomLeft,
-            ),
-        );
 
         if matches!(
             self.input_suggestions_mode,

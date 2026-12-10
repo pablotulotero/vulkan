@@ -21,7 +21,7 @@ use warpui::{
 };
 
 use super::AI_ASSISTANT_SVG_PATH;
-use super::panel::{HEADER_HEIGHT, HEXAGON_ALERT_SVG_PATH};
+use super::panel::HEXAGON_ALERT_SVG_PATH;
 use super::requests::{RequestStatus, Requests};
 use super::utils::{
     AssistantTranscriptPart, CodeBlockIndex, FormattedTranscriptMessage, MarkdownSegment,
@@ -56,7 +56,7 @@ const WHAT_TO_DO_NEXT_PROMPT: &str = "What should I do next?";
 const IN_FLIGHT_REQUEST_TEXT: &str = "Generating answer...";
 const ACCURACY_NOTICE_TEXT: &str = "AI responses can be inaccurate.";
 const MISSING_CONTEXT_NOTICE_TEXT: &str =
-    "Warp AI might forget earlier answers as conversations get long.";
+    "Vulkan AI might forget earlier answers as conversations get long.";
 
 lazy_static::lazy_static! {
     static ref SCROLL_BUFFER_OFFSET_PX: Pixels = (10.).into_pixels();
@@ -922,11 +922,7 @@ impl View for Transcript {
         }
 
         let mut stack = Stack::new();
-        stack.add_child(
-            Container::new(navigatable_transcript.finish())
-                .with_padding_top(HEADER_HEIGHT)
-                .finish(),
-        );
+        stack.add_child(navigatable_transcript.finish());
 
         stack.finish()
     }
